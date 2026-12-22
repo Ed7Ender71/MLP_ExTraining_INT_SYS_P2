@@ -277,6 +277,10 @@ def defntest_model(x_train, y_train, x_test, y_test, batch_size=128, verbose=Tru
         test_score = model.evaluate(x_test, y_test, verbose=verbose)
         print("Test accuracy, test loss and fit time:", test_score[1], test_score[0], fit_time)
 
+        # Esto es lo nuevo
+        # Obtener las prediccioens del modelo
+        predicciones = model.predict(x_test, verbose=0)
+
         # Acumular histories para promediar antes de plotear
         histories.append(np.asarray(list(history.history.values())))
         
@@ -358,7 +362,7 @@ def train_many_and_plot(x_train, y_train, x_test, y_test, configs, repetitions=1
 
 def ejercicio1(x_train, y_train, x_test, y_test):
     # epoch es el valor que por defecto en la plantilla esta a 100 y hay que cambiar segun lo que aparece en la grafica
-    defntest_model(x_train, y_train, x_test, y_test, epochs=10,
+    defntest_model(x_train, y_train, x_test, y_test, epochs=100,
                    layers=[("Flaten",), ("Dense", 128), ("sigmoid", ), ("Dense", 64, ), ("sigmoid", ), ],
                    fig_file_name="128+64_Sigm_EP100.pdf")
 
@@ -425,7 +429,7 @@ def ejercicio2(x_train, y_train, x_test, y_test):
     train_many_and_plot(
         x_train, y_train, x_test, y_test, 
         configs, 
-        repetitions=1,
+        repetitions=3,
         title="2x128 Sigmoid, variando BS",
         save_file_name="comp_2x128_Sigm_BS.pdf"
     )
@@ -472,7 +476,7 @@ def ejercicio2(x_train, y_train, x_test, y_test):
     train_many_and_plot(
         x_train, y_train, x_test, y_test, 
         configs,
-        repetitions=1,
+        repetitions=3,
         title="2x128 Sigmoid, variando LR",
         save_file_name="comp_2x128_Sigm_LR.pdf"
     )
@@ -879,6 +883,63 @@ def ejercicio5(x_train, y_train, x_test, y_test):
     )
 
 
+
+def ejercicio6(x_train, y_train, x_test, y_test):
+
+    defntest_model(
+        x_train, y_train, x_test, y_test,
+        layers=[
+            # bloques convolucionales
+            ("Conv2D", 16), ("relu", ),
+            ("MaxPooling2D", (2, 2)),
+
+            ("Conv2D", 32), ("relu", ),
+            ("MaxPooling2D", (2, 2)),
+
+            ("Flaten", ),
+            ("Dense", 128), ("relu", )
+        ],
+        scaling=[0, 1],
+        batch_size=128,
+        learning_rate=0.001,
+        epochs=50,
+        repetitions=5, 
+        show_fig=False,
+        fig_file_name="CNN_Prueba1.pdf"
+    )
+
+
+
+
+def final(x_train, y_train, x_test, y_test):
+
+    defntest_model(
+        x_train, y_train, x_test, y_test,
+        layers=[
+            # bloques convolucionales
+            ("Conv2D", 16), ("relu", ),
+            ("MaxPooling2D", (2, 2)),
+
+            ("Conv2D", 32), ("relu", ),
+            ("MaxPooling2D", (2, 2)),
+
+            ("Flaten", ),
+            ("Dense", 256), ("relu", )
+        ],
+        scaling=[0, 1],
+        batch_size=128,
+        learning_rate=0.001,
+        epochs=50,
+        repetitions=5, 
+        show_fig=False,
+        fig_file_name="CNN_Prueba1.pdf"
+    )
+
+
+
+
+
+
 # main
 if __name__ == "__main__":
 
@@ -892,4 +953,9 @@ if __name__ == "__main__":
     
     #ejercicio4(x_train,y_train,x_test,y_test)
 
-    ejercicio5(x_train,y_train,x_test,y_test)
+    #ejercicio5(x_train,y_train,x_test,y_test)
+
+    #ejercicio6(x_train, y_train, x_test, y_test)
+
+
+
