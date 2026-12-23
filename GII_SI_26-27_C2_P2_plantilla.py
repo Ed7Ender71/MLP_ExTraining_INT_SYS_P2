@@ -185,7 +185,8 @@ def plot_grouped_bars(results, errors, xlabels, title, y1log=False, y2log=False,
 
     # Preparar los valores a mostrar en un dataframe
     df = pd.DataFrame(results, columns=['accuracy', 'time'])
-    ax = df.plot(kind='bar', secondary_y=['time'], rot=0, yerr=errors)
+    # NUEVO: he añadido el figsize(14,6) porque sino los nombres de las arquitecturas se superponian entre ellas, he visto que con el figsize solucionaba este problema
+    ax = df.plot(kind='bar', secondary_y=['time'], figsize=(14,6), rot=0, yerr=errors)
     ax.right_ax.set_ylabel('time')
     ax.set_ylabel('accuracy')
 
@@ -1011,7 +1012,7 @@ def ejercicio6(x_train, y_train, x_test, y_test):
 
 # Igualmente, todo esto está mejor explicado en la memoria de la práctica, esto son solamente comentarios explicativos por si me olvido de algo poder recordarlo leyendo esto
 
-def final(x_train, y_train, x_test, y_test):
+def ejercicio7(x_train, y_train, x_test, y_test):
     
     configs = [
 
@@ -1034,6 +1035,7 @@ def final(x_train, y_train, x_test, y_test):
             "batch_size": 128,
             "learning_rate": 0.001,
             "epochs": 50,
+            "patience": 5,  # añado esto porque por defecto está a 1 si no me equivoco y es muy poco para estos modelos
             "label": "CNN Base",
             "show_fig": False,
             "fig_file_name": "CNN_Base.pdf"
@@ -1063,6 +1065,7 @@ def final(x_train, y_train, x_test, y_test):
             "batch_size": 128,
             "learning_rate": 0.001,
             "epochs": 50,
+            "patience": 5,
             "label": "CNN Medium",
             "show_fig": False,
             "fig_file_name": "CNN_Medium.pdf"
@@ -1075,10 +1078,10 @@ def final(x_train, y_train, x_test, y_test):
                 ("Conv2D", 32), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)),
 
-                ("Conv2D", 64), ("relu", ), ("BN", )
+                ("Conv2D", 64), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)),
 
-                ("Conv2D", 64), ("relu", ), ("BN", )
+                ("Conv2D", 64), ("relu", ), ("BN", ),
     
                 ("Flaten", ),
                 ("Dense", 64), ("relu", )
@@ -1087,6 +1090,7 @@ def final(x_train, y_train, x_test, y_test):
             "batch_size": 128,
             "learning_rate": 0.001,
             "epochs": 50,
+            "patience": 5,
             "label": "CNN Medium + BN",
             "show_fig": False,
             "fig_file_name": "CNN_Medium_BN.pdf"
@@ -1100,10 +1104,10 @@ def final(x_train, y_train, x_test, y_test):
                 ("Conv2D", 32), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                ("Conv2D", 64), ("relu", ), ("BN", )
+                ("Conv2D", 64), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                ("Conv2D", 64), ("relu", ), ("BN", )
+                ("Conv2D", 64), ("relu", ), ("BN", ),
     
                 ("Flaten", ),
                 ("Dense", 64), ("relu", ), ("DO", 0.25)
@@ -1112,6 +1116,7 @@ def final(x_train, y_train, x_test, y_test):
             "batch_size": 128,
             "learning_rate": 0.001,
             "epochs": 50,
+            "patience": 5,
             "label": "CNN Medium + BN + DO",
             "show_fig": False,
             "fig_file_name": "CNN_Medium_BN_DO.pdf"
@@ -1144,6 +1149,7 @@ def final(x_train, y_train, x_test, y_test):
             "batch_size": 128,
             "learning_rate": 0.001,
             "epochs": 50,
+            "patience": 5,
             "label": "CNN Kaggle",
             "show_fig": False,
             "fig_file_name": "CNN_Kaggle.pdf"
@@ -1178,6 +1184,7 @@ def final(x_train, y_train, x_test, y_test):
             "batch_size": 128,
             "learning_rate": 0.001,
             "epochs": 50,
+            "patience": 5,
             "label": "CNN Kaggle + GAP",
             "show_fig": False,
             "fig_file_name": "CNN_Kaggle_GAP.pdf"
@@ -1192,12 +1199,6 @@ def final(x_train, y_train, x_test, y_test):
         title="Comparacion de arquitecturas CNN",
         save_file_name="comp_CNN.pdf"
     )
-
-
-
-
-
-
 
 
 # main
@@ -1217,5 +1218,5 @@ if __name__ == "__main__":
 
     #ejercicio6(x_train, y_train, x_test, y_test)
 
-
+    ejercicio7(x_train, y_train, x_test, y_test)
 
