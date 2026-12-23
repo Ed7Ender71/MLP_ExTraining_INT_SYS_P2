@@ -333,7 +333,7 @@ def defntest_model(x_train, y_train, x_test, y_test, batch_size=128, verbose=Tru
 
         callbacks = []
         if patience>0:
-            callbacks.append([EarlyStopping(monitor='val_accuracy', patience=patience, restore_best_weights=True)])
+            callbacks.append(EarlyStopping(monitor='val_accuracy', patience=patience, restore_best_weights=True))
 
         start = time.time()
         history = model.fit(x_train, y_train, batch_size=batch_size, epochs=epochs,
