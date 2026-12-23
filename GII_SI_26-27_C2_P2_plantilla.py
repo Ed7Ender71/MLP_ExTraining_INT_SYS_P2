@@ -29,6 +29,7 @@ from keras.datasets import cifar10
 from keras.layers import Input, Flatten, Rescaling, Dense, Activation, Conv2D, MaxPooling2D, Dropout, BatchNormalization
 from keras.optimizers import Adam
 from keras.callbacks import EarlyStopping
+from keras.layers import GlobalAveragePooling2D
 
 # para importar las imagenes de Keras y ver en qué consisten
 import keras
@@ -134,6 +135,43 @@ def plot_history(history, title=None, show=True, save_file_name=None):
     plt.close()
 
 
+# Funciona para representar la matriz de confusion con Matplotlib
+def plot_confusion_matrix(matriz, titulo, save_file_name):
+
+    clases = ["Avion", "Coche", "Pajaro", "Gato", "Ciervo",
+              "Perro", "Rana", "Caballo", "Barco", "Camion"]
+
+    plt.figure(figsize=(10, 8))
+
+    # Representar la matriz mediante colores
+    plt.imshow(matriz, cmap="Blues")
+    plt.colorbar()
+
+    # Nombres de los ejes
+    plt.xlabel("Clase predicha")
+    plt.ylabel("Clase real")
+    plt.title(titulo)
+
+    # Colocar las categorias en los ejes
+    plt.xticks(range(10), clases, rotation=45)
+    plt.yticks(range(10), clases)
+
+    # Escribir los valores dentro de cada casilla
+    for i in range(10):
+        for j in range(10):
+
+            if matriz[i, j] > matriz.max() / 2:
+                color = "white"
+            else:
+                color = "black"
+
+            plt.text(j, i, str(matriz[i, j]),
+                     ha="center", va="center", color=color)
+
+    plt.tight_layout()
+    plt.savefig(save_file_name)
+    plt.close()
+
 def plot_grouped_bars(results, errors, xlabels, title, y1log=False, y2log=False, show=True, save_file_name=None):
     '''
         * results: lista con los valores (medios) de accuracy y tiempo
@@ -232,6 +270,10 @@ def defntest_model(x_train, y_train, x_test, y_test, batch_size=128, verbose=Tru
     max_score = 0.0
     
     first = True
+    # matriz de confusion de 10x10
+    matriz = np.zeros((10, 10), dtype=int)
+    # esto es es para acumular los resultados de todos los entrenamientos
+
     for _ in range(repetitions):
         # Iniciar un modelo secuencial, siempre con una capa de entrada y otra de reescalado
         model = keras.models.Sequential()
@@ -249,10 +291,33 @@ def defntest_model(x_train, y_train, x_test, y_test, batch_size=128, verbose=Tru
                 model.add(Dropout(layer[1]))
             elif layer[0] in activaciones:
                 model.add(Activation(layer[0]))
+
+            # CÓDIGO ANTIGUO
+            # elif layer[0] == "Conv2D":
+            #     model.add(Conv2D(layer[1], kernel_size=(3, 3)))
+
+            # CÓDIGO NUEVO
+            # Explicacion de esto: sin esto cada convolucion de 3x3 reduciria las dimensiones de la imagen
+            # y eso hace que nos quedemos sin suficiente espacio si lo usamos muchas veeces
+            # El padding="same" añade un borde de ceros para conservar las dimensiones especiales
+            # cuando el desplazamiento es 1
             elif layer[0] == "Conv2D":
-                model.add(Conv2D(layer[1], kernel_size=(3, 3)))
+                if len(layer) == 3:
+                    model.add(Conv2D(layer[1], kernel_size=(3, 3), padding=layer[2]))
+                else:
+                    model.add(Conv2D(layer[1], kernel_size=(3, 3)))
+            
             elif layer[0] == "MaxPooling2D":
                 model.add(MaxPooling2D(pool_size=layer[1]))
+
+            # CODIGO NUEVO TAMBIEN
+            # Explicacion de esto:
+            # En una de las fuentes que uso de inspiracion para hacer una arquitectura, la de Yogesh Gajjar,
+            # aplicamos la tecnica Global Average Pooling.
+            # Esa tecnica calcula la media de cada mapa de características, reduciendo el numero de valores que recibe la capa dense.
+            # Este seria el elif de esa tecnica
+            elif layer[0] == "GlobalAveragePooling2D":
+                model.add(GlobalAveragePooling2D())
             else:
                 print("Parámetro desconocido en configuraciones: "+str(layer[0]))
         # Cerrar siempre con la capa de salida softmax
@@ -277,9 +342,25 @@ def defntest_model(x_train, y_train, x_test, y_test, batch_size=128, verbose=Tru
         test_score = model.evaluate(x_test, y_test, verbose=verbose)
         print("Test accuracy, test loss and fit time:", test_score[1], test_score[0], fit_time)
 
+        ## ------
+
         # Esto es lo nuevo
         # Obtener las prediccioens del modelo
         predicciones = model.predict(x_test, verbose=0)
+
+        clases_predichas = np.argmax(predicciones, axis=1)
+        clases_reales = np.argmax(y_test, axis=1)
+
+        
+
+        # esto recorre todas las imagenes de test
+        for i in range(len(clases_reales)):
+            real = clases_reales[i]
+            predicha = clases_predichas[i]
+
+            matriz[real, predicha] += 1
+
+        ## -------
 
         # Acumular histories para promediar antes de plotear
         histories.append(np.asarray(list(history.history.values())))
@@ -305,6 +386,10 @@ def defntest_model(x_train, y_train, x_test, y_test, batch_size=128, verbose=Tru
     historia_promedio = np.mean(np.stack(arrays_padded), axis=0)
     
     plot_history(historia_promedio, label, show=show_fig, save_file_name=fig_file_name)
+
+    if fig_file_name:
+            plot_confusion_matrix(matriz, label, "MC_" + fig_file_name)
+            # esto le pasa la matriz que hemos acumulado, el nombre de los entreamientos, y el nombre del pdf donde esta la matriz
 
     if model_file_name:
         model.save(model_file_name)
@@ -910,30 +995,205 @@ def ejercicio6(x_train, y_train, x_test, y_test):
 
 
 
+# =======
+# ESTRUCTURA y EXPLICACIÓN FUNCIÓN BASE y algunas aclaraciones sobre las arquitecturas en las que me baso.
+# =======
+
+# configs contendrá un diccionario por cada arquitectura que pruebe
+# repetitions=3 entrenará cada arquitectura 3 veces (uso 3 porque en el ejercicio 3 creo que era en el enunciado ponia que era lo mas recomendable)
+# train_many_and_plot llama a defntest_model para cada config y genera la tabla comparativa de acierto y tiempo
+
+# Todo eso que he dicho antes es la arquitectura de la función, y me va a permitir poder entrenar las CNN con las diferentes arquitecturas
+# Las arquitecturas que he elegido son un poco de todo, están todas explicadas en la memoria
+# pero es básicamente usar el codigo del ejercicio 6 como referencia (que mas simple no puede ser),
+# y realizar el resto de arquitecturas basándome en un articulo de Medium, un modelo de Kaggle que he encontrado por internet,
+# y un repo de github que encontré anoche pero que usaré algunas cosas de eso porque no cumple con las restricciones del enunciado.
+
+# Igualmente, todo esto está mejor explicado en la memoria de la práctica, esto son solamente comentarios explicativos por si me olvido de algo poder recordarlo leyendo esto
 
 def final(x_train, y_train, x_test, y_test):
+    
+    configs = [
 
-    defntest_model(
+        # ARQUITECTURA 1 - Ejercicio 6 básico (luego quizás lo cambie si veo que es poco)
+        # La primera arquitectura será la que he usado para el ejercicio 6, sé que es muy simple
+        # pero he pensado que así de primeras es la que mejor nos va a servir para comprobar si las modificaciones
+        # que haga después realmente mejoran el rendimiento
+        {
+            "layers": [
+                ("Conv2D", 16), ("relu", ),
+                ("MaxPooling2D", (2, 2)),
+
+                ("Conv2D", 32), ("relu", ),
+                ("MaxPooling2D", (2, 2)),
+
+                ("Flaten", ),
+                ("Dense", 128), ("relu", )
+            ],
+            "scaling": [0, 1],
+            "batch_size": 128,
+            "learning_rate": 0.001,
+            "epochs": 50,
+            "label": "CNN Base",
+            "show_fig": False,
+            "fig_file_name": "CNN_Base.pdf"
+        },
+
+        # ARQUITECTURA 2 - CNN basada en Medium (enlace en la memoria "Building an Image Classifier with CNNs: A Practical Guide Using CIFAR-10")
+                # Esta arquitectura pretende:
+                # - Aumentar los filtros
+                # - Añadir una tercera convolucion
+                # - Reducir las neuronas de la capa Dense
+        {
+            "layers": [
+                ("Conv2D", 32), ("relu", ),
+                ("MaxPooling2D", (2, 2)),
+
+                ("Conv2D", 64), ("relu", ),
+                ("MaxPooling2D", (2, 2)),
+
+                # Añado otra convolucion de 64 filtros con RELU sin MaxPooling
+                ("Conv2D", 64), ("relu", ),
+    
+
+                ("Flaten", ),
+                ("Dense", 64), ("relu", )
+            ],
+            "scaling": [0, 1],
+            "batch_size": 128,
+            "learning_rate": 0.001,
+            "epochs": 50,
+            "label": "CNN Medium",
+            "show_fig": False,
+            "fig_file_name": "CNN_Medium.pdf"
+        },
+
+        # ARQUITECTURA 3 - CNN Medium + Batch Normalization
+
+        {
+            "layers": [
+                ("Conv2D", 32), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)),
+
+                ("Conv2D", 64), ("relu", ), ("BN", )
+                ("MaxPooling2D", (2, 2)),
+
+                ("Conv2D", 64), ("relu", ), ("BN", )
+    
+                ("Flaten", ),
+                ("Dense", 64), ("relu", )
+            ],
+            "scaling": [0, 1],
+            "batch_size": 128,
+            "learning_rate": 0.001,
+            "epochs": 50,
+            "label": "CNN Medium + BN",
+            "show_fig": False,
+            "fig_file_name": "CNN_Medium_BN.pdf"
+        },
+
+        # AQUITECTURA 4 - CNN Medium + BN + Dropout
+        # Esta arquitectura la he elegido para saber si al desactivar aleatoriamente el 25%
+        # de las activaciones durante el entrenamiento reduce el sobreajuste y mejora la generalización
+        {
+            "layers": [
+                ("Conv2D", 32), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                ("Conv2D", 64), ("relu", ), ("BN", )
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                ("Conv2D", 64), ("relu", ), ("BN", )
+    
+                ("Flaten", ),
+                ("Dense", 64), ("relu", ), ("DO", 0.25)
+            ],
+            "scaling": [0, 1],
+            "batch_size": 128,
+            "learning_rate": 0.001,
+            "epochs": 50,
+            "label": "CNN Medium + BN + DO",
+            "show_fig": False,
+            "fig_file_name": "CNN_Medium_BN_DO.pdf"
+        },
+        
+        # ARQUITECTURA 5 - CNN Kaggle adaptada (la fuente y todo eso esta en la parte de bibliografia de la memoria)
+        # Esta es una adaptación de la arquitectura del repositorio de github que uso como fuente pero
+        # eliminando la segunda convolucion del primer bloque para cumplir la restricción del enunciado sobre el primer pooling
+        {
+            "layers": [
+                # Primer bloque
+                ("Conv2D", 32, "same"), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                # Segundo bloque
+                ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
+                ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                # Tercer bloque
+                ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
+                ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                # Clasificacion
+                ("Flaten", ),
+                ("Dense", 128), ("relu", ), ("DO", 0.25)
+            ],
+            "scaling": [0, 1],
+            "batch_size": 128,
+            "learning_rate": 0.001,
+            "epochs": 50,
+            "label": "CNN Kaggle",
+            "show_fig": False,
+            "fig_file_name": "CNN_Kaggle.pdf"
+        },
+
+
+        # ARQUITECTURA 6 - CNN Kaggle + GAP
+        # Explicacion:
+        # En esta arquitectura sustituyo la capa Flaten por Global Average Pooling (la tecnica que he explicado más arriba en el código)
+        # El objetivo de esto es reducir el numero de parametros y evitar el sobreajuste sin comprometer la capacidad de clasificacion del modelo
+        {
+            "layers": [
+                # Primer bloque
+                ("Conv2D", 32, "same"), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                # Segundo bloque
+                ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
+                ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                # Tercer bloque
+                ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
+                ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
+                ("MaxPooling2D", (2, 2)), ("DO", 0.25),
+
+                # Clasificacion
+                ("GlobalAveragePooling2D", ),
+                ("Dense", 128), ("relu", ), ("DO", 0.25)
+            ],
+            "scaling": [0, 1],
+            "batch_size": 128,
+            "learning_rate": 0.001,
+            "epochs": 50,
+            "label": "CNN Kaggle + GAP",
+            "show_fig": False,
+            "fig_file_name": "CNN_Kaggle_GAP.pdf"
+        },
+
+    ]
+
+    train_many_and_plot(
         x_train, y_train, x_test, y_test,
-        layers=[
-            # bloques convolucionales
-            ("Conv2D", 16), ("relu", ),
-            ("MaxPooling2D", (2, 2)),
-
-            ("Conv2D", 32), ("relu", ),
-            ("MaxPooling2D", (2, 2)),
-
-            ("Flaten", ),
-            ("Dense", 256), ("relu", )
-        ],
-        scaling=[0, 1],
-        batch_size=128,
-        learning_rate=0.001,
-        epochs=50,
-        repetitions=5, 
-        show_fig=False,
-        fig_file_name="CNN_Prueba1.pdf"
+        configs,
+        repetitions=3,
+        title="Comparacion de arquitecturas CNN",
+        save_file_name="comp_CNN.pdf"
     )
+
+
 
 
 
