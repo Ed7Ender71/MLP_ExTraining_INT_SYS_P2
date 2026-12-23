@@ -1127,21 +1127,21 @@ def ejercicio7(x_train, y_train, x_test, y_test):
         # eliminando la segunda convolucion del primer bloque para cumplir la restricción del enunciado sobre el primer pooling
         {
             "layers": [
-                # Primer bloque
+                
                 ("Conv2D", 32, "same"), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                # Segundo bloque
+                
                 ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
                 ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                # Tercer bloque
+                
                 ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
                 ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                # Clasificacion
+                
                 ("Flaten", ),
                 ("Dense", 128), ("relu", ), ("DO", 0.25)
             ],
@@ -1162,21 +1162,21 @@ def ejercicio7(x_train, y_train, x_test, y_test):
         # El objetivo de esto es reducir el numero de parametros y evitar el sobreajuste sin comprometer la capacidad de clasificacion del modelo
         {
             "layers": [
-                # Primer bloque
+
                 ("Conv2D", 32, "same"), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                # Segundo bloque
+                
                 ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
                 ("Conv2D", 64, "same"), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                # Tercer bloque
+                
                 ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
                 ("Conv2D", 128, "same"), ("relu", ), ("BN", ),
                 ("MaxPooling2D", (2, 2)), ("DO", 0.25),
 
-                # Clasificacion
+                
                 ("GlobalAveragePooling2D", ),
                 ("Dense", 128), ("relu", ), ("DO", 0.25)
             ],
@@ -1218,5 +1218,5 @@ if __name__ == "__main__":
 
     #ejercicio6(x_train, y_train, x_test, y_test)
 
-    ejercicio7(x_train, y_train, x_test, y_test)
+    #ejercicio7(x_train, y_train, x_test, y_test)
 
